@@ -2121,7 +2121,7 @@ def main():
     if n > 65535:
         die("more than 65535 regions: the picture is too noisy for automatic parts")
     write_image(str(rp), reg.astype(np.uint16))
-    image_rel = relative_path(a.image, sub_path.resolve().parent)
+    image_rel = relative_path(a.image, sub_path.parent)
     fams = {p["name"]: samples(p["regions"], reg) for p in parts}
     out_parts = [{"name": p["name"], "family": p["name"], "kind": p["kind"], "regions": [int(i) for i in p["regions"]],
                   **({"exact": True} if p.get("exact") else {}), **({"prop": True} if p.get("prop") else {})}

@@ -187,6 +187,22 @@ def test_a_clash_of_names_stops_auto_parts_before_it_writes_the_region_map(work)
     assert (work / "subject.regions.png").read_bytes() == before
 
 
+def test_a_file_that_denies_writing_is_left_as_it_is(work):
+    """Windows only: a replace asks for the folder's right, and the file's own rule must count too."""
+    if os.name != "nt":
+        pytest.skip("Windows access rules")
+    p = work / "kept.png"
+    p.write_bytes(b"finished earlier")
+    deny = subprocess.run(["icacls", str(p), "/deny", "*S-1-1-0:(WD,AD)"], capture_output=True)
+    if deny.returncode:
+        pytest.skip("cannot set an access rule here")
+    try:
+        cli("refinish.py", "subject.json", "style.json", "kept.png", "--no-check", cwd=work, codes=(2,))
+    finally:
+        subprocess.run(["icacls", str(p), "/remove:d", "*S-1-1-0"], capture_output=True)
+    assert p.read_bytes() == b"finished earlier"
+
+
 def test_a_read_only_result_is_not_replaced(work):
     p = work / "done.png"
     p.write_bytes(b"finished earlier")
@@ -204,6 +220,15 @@ def test_the_saved_reports_do_not_name_the_folders_above_them(work):
     assert (saved["figure"], saved["background"], saved["review"]) == ("figure.png", "background.png", "review.jpg")
     cli("check_output.py", work / "subject.json", work / "made.png", "--json", work / "report.json", codes=(0, 1))
     assert json.loads((work / "report.json").read_text(encoding="utf-8"))["review"] == "made.check.jpg"
+
+
+def test_a_scene_region_may_carry_a_label():
+    import _validate as V
+    ok = {"background": {"image": "b.png", "grade": {"regions": [{"name": "sky", "hue": [200, 290], "L": 8.0}]}}}
+    V.scene(ok, "scene.json")
+    for bad in ({"regions": [{"L": "dark"}]}, {"regions": [{"hue": "sky"}]}, {"lift": "up"}, {"regions": {"hue": [0, 1]}}):
+        with pytest.raises(SystemExit):
+            V.scene({"background": {"image": "b.png", "grade": bad}}, "scene.json")
 
 
 def test_a_saved_report_names_no_folder(work):
@@ -224,6 +249,18 @@ def link_folder(real, link):
     except (OSError, AttributeError):
         return None
     return link
+
+
+def test_a_reference_inside_a_project_keeps_the_spelling_it_was_given(tmp_path, work):
+    """A project whose assets folder is a link goes on following it when the user links another one there."""
+    first, project = tmp_path / "first", tmp_path / "project"
+    first.mkdir()
+    project.mkdir()
+    shutil.copy(work / "image.png", first / "drawing.png")
+    if link_folder(first, project / "assets") is None:
+        pytest.skip("no linked folders here")
+    cli("auto_parts.py", project / "assets" / "drawing.png", project / "subject.json", codes=(0, 1))
+    assert json.loads((project / "subject.json").read_text(encoding="utf-8"))["image"] == "assets/drawing.png"
 
 
 def test_a_project_reached_through_a_linked_folder_names_its_own_picture(tmp_path, work):

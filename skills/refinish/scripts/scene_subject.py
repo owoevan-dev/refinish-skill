@@ -193,7 +193,7 @@ def main():
     if n > 65535:
         die("more than 65535 areas: raise the floor with --detail below 1")
     write_image(str(rp), full.astype(np.uint16))
-    image_rel = relative_path(a.image, sub_path.resolve().parent)
+    image_rel = relative_path(a.image, sub_path.parent)
     sj = {"format": "refinish-subject/1", "image": image_rel, "upscaled": 1, "scene": True,
           "regions": rp.name, "families": {p["name"]: p["_samples"] for p in parts},
           "parts": [{k_: v for k_, v in p.items() if not k_.startswith("_")} for p in parts],

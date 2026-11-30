@@ -226,18 +226,15 @@ def recipe(d, path):
 def _grade(g, at, c):
     if not isinstance(g, dict):
         c.fail(at, "an object")
-    for key, value in g.items():
-        if key == "regions":
-            if not isinstance(value, list) or not all(isinstance(r, dict) for r in value):
-                c.fail(f"{at}.regions", "a list of objects")
-            for i, r in enumerate(value):
-                for k, x in r.items():
-                    if k == "hue" and not is_point(x):
-                        c.fail(f"{at}.regions[{i}].hue", "[from, to] in degrees")
-                    if k != "hue" and not isinstance(x, bool) and not is_num(x):
-                        c.fail(f"{at}.regions[{i}].{k}", "a number")
-        elif not is_num(value):
-            c.fail(f"{at}.{key}", "a number")
+    for key in ("lift", "gain", "chroma", "cast_a", "cast_b"):
+        c.field(g, key, is_num, "a number", f"{at}.")
+    regions = g.get("regions", [])
+    if not isinstance(regions, list) or not all(isinstance(r, dict) for r in regions):
+        c.fail(f"{at}.regions", "a list of objects")
+    for i, r in enumerate(regions):
+        c.field(r, "hue", is_point, "[from, to] in degrees", f"{at}.regions[{i}].")
+        for key in ("chroma_min", "L"):
+            c.field(r, key, is_num, "a number", f"{at}.regions[{i}].")
 
 
 def scene(d, path):

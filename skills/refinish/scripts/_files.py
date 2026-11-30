@@ -69,14 +69,19 @@ def refuse_input(path):
 
 def relative_path(target, start):
     """A path as a subject file keeps it: relative where it can be, so the file does not name the folders above it. The
-    folders are compared with links resolved (the subject's own folder is read that way): a project reached through a
-    linked folder names its own pictures, and finds them after it is copied."""
-    target = os.path.abspath(target)
-    target = os.path.join(os.path.realpath(os.path.dirname(target)), os.path.basename(target))
-    try:
-        return os.path.relpath(target, os.path.realpath(start)).replace("\\", "/")
-    except ValueError:                                  # (another drive, on Windows)
-        return target.replace("\\", "/")
+    spelling it was given is kept when it leads to the same file from the subject's folder (read with links resolved), so
+    a reference inside a project goes on following a folder the user links somewhere else."""
+    target, start = os.path.abspath(target), os.path.abspath(start)
+    here, same = os.path.realpath(start), os.path.normcase(os.path.realpath(target))
+    resolved = os.path.join(os.path.realpath(os.path.dirname(target)), os.path.basename(target))
+    for one, two in ((target, start), (resolved, here)):
+        try:
+            rel = os.path.relpath(one, two)
+        except ValueError:                              # (another drive, on Windows)
+            continue
+        if os.path.normcase(os.path.realpath(os.path.join(here, rel))) == same:
+            return rel.replace("\\", "/")
+    return target.replace("\\", "/")
 
 
 def picture_size(data):
@@ -165,6 +170,8 @@ def write_bytes(path, data):
             os.chmod(tmp, _mode_for(path))
         for attempt in range(6):
             try:
+                if path.is_file():
+                    open(path, "r+b").close()           # (a replace asks only for the folder: this asks for the file)
                 os.replace(tmp, path)
                 break
             except PermissionError:                     # (a viewer or a virus scanner holding it for a moment)
