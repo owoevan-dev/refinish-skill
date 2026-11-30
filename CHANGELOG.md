@@ -15,7 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- A colour card on pale hair no longer leaves blotches. A faint sheen or shadow on silver, blonde or pink hair used to be painted at the card's full highlight and shadow steps. Each now keeps the strength it had in the drawing.
+- A colour card on pale hair leaves far fewer blotches. A faint sheen or shadow on silver, blonde or pink hair used to be painted at the card's full highlight and shadow steps. Each now keeps the strength it had in the drawing.
 - Where a pale fringe thins out over the face, its border with the skin now follows the source in the cel finishes instead of ending in a jagged, hard edge. This needs the fringe to be read as hair: where pale hair beside the eyes is read as skin, the edge stays as it was. Dark hair, which has a hard edge as drawn, finishes exactly as before.
 - On Windows, a picture in a folder or file named in Chinese, Japanese or Korean could be neither read nor written, so nothing worked from such a folder. Every script now opens any path.
 - A result can no longer replace one of the files its run read. A finish given the source picture's name used to overwrite the source.
@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Known issues
 
 - Pale hair right beside the eyes can be read as skin. A recolour then leaves it in its old colour, and the new hair colour stops in a hard edge at the eye. On the picture where this showed in testing, another round of hints did not fix it.
+- Faint blotches can remain in the shaded back of pale hair recoloured dark.
+- A little hair beside a garment can take the garment's colour in a recolour.
 - A recolour from dark hair to light can turn the dark shadow under the chin into a grey patch.
 
 ## [0.2.0] - 2026-11-01
