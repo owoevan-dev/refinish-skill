@@ -206,6 +206,38 @@ def test_the_saved_reports_do_not_name_the_folders_above_them(work):
     assert json.loads((work / "report.json").read_text(encoding="utf-8"))["review"] == "made.check.jpg"
 
 
+def test_a_saved_report_names_no_folder(work):
+    other = work.parent / "private client"
+    other.mkdir()
+    cli("check_output.py", work / "subject.json", work / "made.png", "--json", other / "report.json", codes=(0, 1))
+    assert json.loads((other / "report.json").read_text(encoding="utf-8"))["review"] == "made.check.jpg"
+
+
+def link_folder(real, link):
+    """A linked folder the way each system makes one without extra rights; None where it cannot."""
+    try:
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(real), str(link))
+        else:
+            os.symlink(real, link, target_is_directory=True)
+    except (OSError, AttributeError):
+        return None
+    return link
+
+
+def test_a_project_reached_through_a_linked_folder_names_its_own_picture(tmp_path, work):
+    """Copied, it must find its own picture, not the one the link leads to."""
+    real = tmp_path / "real"
+    real.mkdir()
+    shutil.copy(work / "image.png", real / "image.png")
+    link = link_folder(real, tmp_path / "linked")
+    if link is None:
+        pytest.skip("no linked folders here")
+    cli("auto_parts.py", link / "image.png", link / "subject.json", codes=(0, 1))
+    assert json.loads((real / "subject.json").read_text(encoding="utf-8"))["image"] == "image.png"
+
+
 def test_a_cutout_stops_before_it_replaces_anything(work):
     (work / "cut").mkdir()
     shutil.copy(work / "image.png", work / "cut" / "background.png")

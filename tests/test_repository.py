@@ -573,7 +573,7 @@ REQUIRED = {"tests", "range", "install", "offline", "keys"}
 
 def test_workflow_gate_needs_every_required_job():
     jobs = workflow()["jobs"]
-    assert set(jobs["gate"]["needs"]) == REQUIRED and "always()" in jobs["gate"]["if"]
+    assert set(jobs["gate"]["needs"]) == REQUIRED <= set(jobs) and "always()" in jobs["gate"]["if"]
     env = jobs["gate"]["steps"][0]["env"]
     assert {v for v in env.values()} == {f"${{{{ needs.{n}.result }}}}" for n in REQUIRED}
     assert jobs["report"]["continue-on-error"] is True

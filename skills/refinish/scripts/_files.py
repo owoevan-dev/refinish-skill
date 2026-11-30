@@ -68,11 +68,15 @@ def refuse_input(path):
 
 
 def relative_path(target, start):
-    """A path as a subject file keeps it: relative where it can be, so the file does not name the folders above it."""
+    """A path as a subject file keeps it: relative where it can be, so the file does not name the folders above it. The
+    folders are compared with links resolved (the subject's own folder is read that way): a project reached through a
+    linked folder names its own pictures, and finds them after it is copied."""
+    target = os.path.abspath(target)
+    target = os.path.join(os.path.realpath(os.path.dirname(target)), os.path.basename(target))
     try:
-        return os.path.relpath(os.path.abspath(target), os.path.abspath(start)).replace("\\", "/")
+        return os.path.relpath(target, os.path.realpath(start)).replace("\\", "/")
     except ValueError:                                  # (another drive, on Windows)
-        return os.path.abspath(target).replace("\\", "/")
+        return target.replace("\\", "/")
 
 
 def picture_size(data):
