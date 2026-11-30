@@ -2,15 +2,19 @@
 name: refinish
 description: "Re-finishes an existing character picture or background in another style by code, never by regenerating it: the drawing stays, only the finish changes. 37 styles: TV anime cel and its heavy, bold-ink, film, night, sunset, pastel, 90s variants; a cleaner de-AI finish; duotone, sepia, cyanotype, risograph; watercolour, gouache, thick paint; manga screentone, key drawing, screen print; ink wash, woodblock, pop art, neon, stained glass, paper cut, charcoal, pastel, stickers; pixel sprites; landscapes. Also matches the finish of reference pictures by measurement, tweaks a style from words ('softer shadows'), relights for night or sunset, mixes finishes by part, cuts out figures and composites them into scenes. Use it whenever the user wants a picture in a technique's style, an anime look, a less AI-looking finish, a manga, watercolour, woodblock, pixel or retro version, a night version, consistent sprites or a figure in a scene, even if they only say 'make this look hand-drawn' or 'it looks too AI'."
 license: MIT
-compatibility: Python 3.10+ with numpy, opencv-python and scipy (Pillow optional, for reading PNG notes). No image model, no network, no GPU. Two optional segmentation models (See-Through, SAM 2), installed apart and best on an NVIDIA GPU, can read a figure's head and eyes (references/seethrough.md).
+compatibility: Python 3.10 to 3.14 with numpy, opencv-python and scipy (Pillow optional, for reading PNG notes). No image model, no network, no GPU. Two optional segmentation models (See-Through, SAM 2), installed apart and best on an NVIDIA GPU, can read a figure's head and eyes (references/seethrough.md).
 metadata:
   author: "owoevan-dev"
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Refinish
 
 Regenerating a picture to change its style also changes the character: another face, another hand, a costume that drifts. This skill keeps the drawing and paints a new finish over it, the way an anime finishing department or a print studio would: flat tones laid where the source drew its shadows, lines re-inked or re-traced, washes, screens, blocks, pixels. Everything is code. The result is the same character, frame for frame, in the new finish.
+
+**Status: experimental.** Tell the user before you start that results can be wrong. Show them each result at full size, and let them decide before it is used.
+
+Give the user's pictures and your results by full path, outside this skill's folder: an update replaces that folder. Do not name a result after a picture the user wants to keep; a run protects the files it read, not every picture nearby.
 
 What it can and cannot do (tell the user before starting):
 - **Can**: change the finish — how shadows are shaped and coloured, the lines' weight, colour and texture, the palette, the medium (paint, print, ink, pixels), the hour's light.

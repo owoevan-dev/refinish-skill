@@ -2,10 +2,10 @@
 name: recolor
 description: "Recolours an existing character picture to a colour card by code, never by regenerating it: the drawing, the shapes of its shadows and its lines stay, and each part takes the card's colours in a clean anime cel finish. A card names colours per part, per kind (all hair, all metal) or by role (main, sub, accent colour), and its bases are enough: each part's shadow, second shadow and highlight are derived the way colour designers turn shadows (cooler for most materials, warmer for skin, a tint for whites). The lines follow the new colours, the irises are recoloured inside the protected face, and every result is checked against the card. Use it whenever the user wants a character in other colours: an alternate colour scheme or outfit colour, a palette swap, team or faction colours, a recolour to a colour card or a swatch picture, a dazzling multicolour scheme, or 'what would she look like with silver hair', even if they never say 'recolour'."
 license: MIT
-compatibility: Python 3.10+ with numpy, opencv-python and scipy. Runs the Refinish skill's scripts, which ship beside it in the same plugin. No image model, no network, no GPU. Two optional segmentation models (See-Through, SAM 2), installed apart and best on an NVIDIA GPU, can read the head and split the eyes (../refinish/references/seethrough.md).
+compatibility: Python 3.10 to 3.14 with numpy, opencv-python and scipy. Runs the Refinish skill's scripts, which ship beside it in the same plugin. No image model, no network, no GPU. Two optional segmentation models (See-Through, SAM 2), installed apart and best on an NVIDIA GPU, can read the head and split the eyes (../refinish/references/seethrough.md).
 metadata:
   author: "owoevan-dev"
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Recolor
@@ -13,6 +13,10 @@ metadata:
 Asking an image model for "the same character in blue" redraws the character: another face, another costume. This skill keeps the picture and changes only its colours, the way an anime colour designer (色彩設計) gives each material a base, a shadow, a second shadow and a highlight, and the finishing department paints them where the drawing put its tones. Everything is code: the result is the same drawing, line for line, in the card's colours.
 
 The scripts are the Refinish skill's, in `../refinish/scripts/` beside this folder (the two skills ship together). Commands below are run from this skill's folder; from anywhere else, give the scripts' full path.
+
+**Status: experimental.** Tell the user before you start that results can be wrong. Show them each result at full size, and let them decide before it is used.
+
+Give the user's pictures and your results by full path, outside this skill's folder: an update replaces that folder. Do not name a result after a picture the user wants to keep; a run protects the files it read, not every picture nearby.
 
 What it can and cannot do (tell the user before starting):
 - **Can**: give any part its own colours: the hair, the irises, each garment, the accessories; from colours the user names, from a colour card picture, or from a scheme by kind and role. Shadows and highlights the card leaves out are derived. The lines take the new colours; the eyes, lashes and mouth stay as drawn.

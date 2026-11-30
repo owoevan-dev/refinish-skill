@@ -16,10 +16,13 @@
 <p align="center">
   <a href="https://github.com/owoevan-dev/refinish-skill/actions/workflows/tests.yml"><img src="https://github.com/owoevan-dev/refinish-skill/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-1f1c1a" alt="Licence: MIT"></a>
-  <img src="https://img.shields.io/badge/python-3.10%2B-1f1c1a" alt="Python 3.10 or newer">
+  <img src="https://img.shields.io/badge/python-3.10--3.14-1f1c1a" alt="Python 3.10 to 3.14">
+  <img src="https://img.shields.io/badge/status-experimental-1f1c1a" alt="Status: experimental">
 </p>
 
 <p align="center"><strong>Don't regenerate it. Re-finish it.</strong></p>
+
+> **Experimental.** Refinish is an early attempt, not a finished product. If you are curious, feel free to try it. Results can be wrong, so look at each one before you use it, and things will change. Bug reports and ideas are welcome.
 
 Refinish is an [Agent Skill](https://agentskills.io) for re-finishing art you already have. It keeps the drawing (the line art, the pose, the face, the costume) and repaints the finish: the shape of the shadows, the ink of the lines, the palette, the medium. It comes with 37 finishes, from TV anime cel and watercolour to woodblock prints, manga screentone and pixel sprites. It can also take the generic AI look off generated art.
 
@@ -85,13 +88,13 @@ The plugin has a second skill, [Recolor](skills/recolor/SKILL.md). It keeps the 
   <img src="docs/images/recolor.jpg" alt="One character four times: the source picture, then recoloured to a colour card, to a vivid main, sub and accent scheme, and with her light and dark colours swapped. The paintbrush she holds keeps its colours.">
 </p>
 
-The lines take a dark shade of the new colours, and the irises are recoloured inside the face with their catchlights left white. Something the character holds can be marked as a prop, so a vivid scheme doesn't paint the paintbrush too. When a patch comes out wrong, a point on it is enough to fix it.
+The lines take a dark shade of the new colours, and the irises are recoloured inside the face with their catchlights left white. Something the character holds can be marked as a prop, so a vivid scheme doesn't paint the paintbrush too. When a patch comes out wrong, point at it and say what it should be; that can fix it, but not always.
 
 The new colours are painted in one of the cel finishes. Changing the colours while keeping a picture's own rendering (its soft gradients and gloss) is planned but not there yet.
 
 ## Beyond a filter
 
-- **Parts, not pixels.** A subject file says what each part of the picture is: skin, hair, each garment. Every material is painted from its own colours, so a red ribbon never bleeds into the skin beside it. The file is drafted automatically and corrected with a few hint points.
+- **Parts, not pixels.** A subject file says what each part of the picture is: skin, hair, each garment. Every material is painted from its own colours, so a red ribbon does not bleed into the skin beside it, as long as the parts are right. The file is drafted automatically and corrected with a few hint points.
 - **Every result is checked.** Each finish is compared with its source for parts, colours, the outline, lost features, skin printed the wrong colour, boxes round the face and mottled dark cloth. Every warning names a place and a likely cause.
 - **Match a reference.** `fit_style.py` measures the finish of reference pictures (line darkness, chroma, flatness, edge softness, grain) and fits one of the cel styles to them, round by round. The references are measured, never copied. The design (proportions, how the eyes are drawn) and the scene's light do not carry over; for a reference in another technique, start from the nearest style and change it in words (`tweak_style.py`).
 - **Adjust it in words.** `tweak_style.py` turns "softer shadows", "more vivid", "陰影柔一點" or "線を太く" into parameter steps, and tells you which measurement should move.
@@ -99,9 +102,9 @@ The new colours are painted in one of the cel finishes. Changing the colours whi
 - **Mix finishes.** `recipe.py` layers finishes part by part: the clothes in watercolour and the face in cel, or a screentone multiplied over a wash.
 - **Repair the source.** `repair.py` fixes a cut-out's fringe, stray specks, gaps in the line art and colour that ran across a material's edge, without restyling anything.
 
-## How well it works
+## What the tests show so far
 
-The figures below come from the project's own runs on pictures the code had never seen; those pictures are not in this repository. The code is frozen and the pass marks are written down before the pictures are opened, and a set that has been looked at is used for development only.
+The figures below come from the project's own runs on pictures the code had never seen; those pictures are not in this repository. The code is frozen and the pass marks are written down before the pictures are opened, and a set that has been looked at is used for development only. They are a record of those runs, not a promise about your picture.
 
 - **Parts.** On two sets of new characters, parts drafted with an agent's hints were right for 39 of 41 within two rounds.
 - **Recolour.** Eight new characters, three colour cards each. 134 of the 135 recoloured parts came out within 3.0 (CIEDE2000) of their card colour, 132 before any touch-ups. With at most two rounds of clicks on the eye review sheet, every character's eyes took the new colour. The optional head models made the difference there: without them, a pair of eyes behind glasses was missed and an eye under bangs came out wrong. The first set of eight had missed on leftover colour, eyes and lines; the fixes were made on that set and a second one, then tested on this third set.
@@ -116,7 +119,8 @@ The figures below come from the project's own runs on pictures the code had neve
   - manga screentone prints darker skin too pale;
   - pop art still leaves boxes round the face;
   - the ukiyo-e print lightens tan skin;
-  - soft airbrushed sources break into ragged shadows under every flat-tone finish.
+  - soft airbrushed sources break into ragged shadows under every flat-tone finish;
+  - watercolour can wash the colour out of the irises and smear an open mouth.
 - **Against the real thing.** The woodblock, watercolour and ink finishes were compared with public-domain museum scans for paper colour, darkest ink, flat area and edge darkening.
 - **Match a reference** (development tests, not frozen runs). On a closed loop (references drawn in one bundled style, fitted from another on a different character), three rounds brought 6 of the 8 finish numbers within 10%. On frames from a TV anime, 4 to 5 of 8: the softness that compositing adds to the frames is beyond the cel finishes.
 
@@ -137,7 +141,7 @@ Copy or link `skills/refinish` and `skills/recolor` into your agent's skills fol
 npx skills add owoevan-dev/refinish-skill
 ```
 
-The scripts need Python 3.10 or newer with `numpy`, `opencv-python` and `scipy` (`Pillow` is optional). `skills/refinish/scripts/check_env.py` checks them and prints the commands that install the versions Refinish is tested with. No GPU, no network, no model downloads. One step is optional: two segmentation models, See-Through and SAM 2 (both Apache-2.0, installed apart, best on an NVIDIA GPU), can read a figure's head and split its eyes into iris, white and lashes ([seethrough.md](skills/refinish/references/seethrough.md)). They label pixels and draw nothing.
+The scripts need Python 3.10 to 3.14 with `numpy`, `opencv-python` and `scipy` (`Pillow` is optional). `skills/refinish/scripts/check_env.py` checks them and prints the commands that install the versions Refinish is tested with. No GPU, no network, no model downloads. One step is optional: two segmentation models, See-Through and SAM 2 (both Apache-2.0, installed apart, best on an NVIDIA GPU), can read a figure's head and split its eyes into iris, white and lashes ([seethrough.md](skills/refinish/references/seethrough.md)). They label pixels and draw nothing.
 
 ## Using it
 
@@ -165,10 +169,11 @@ python skills/refinish/scripts/refinish.py subject.json tv-cel out.png
 ## Limits
 
 - It doesn't change the design. Proportions, faces, poses and folds come from the source.
-- The parts are drafted automatically, and the draft is often wrong somewhere: an eye missed when it is closed or winking, a lock of hair read as the clothes it lies on. A patch in another material's colour (that lock painted like the clothes) almost always comes from such a mistake, and goes once the parts are right. Whenever you see one, say what is wrong in a sentence, such as "this lock is hair". You never need to give boxes or points: the agent turns the sentence into hints and runs again. Clean cel pictures settle within two rounds; semi-realistic paintings, dense patterns and black on black are harder. When the parts will not come right, the agent merges parts, finishes only the parts that are right, or uses a finish that needs no parts ([subject-file.md](skills/refinish/references/subject-file.md)).
+- The parts are drafted automatically, and the draft is often wrong somewhere: an eye missed when it is closed or winking, a lock of hair read as the clothes it lies on. A patch in another material's colour (that lock painted like the clothes) almost always comes from such a mistake, and goes once the parts are right. Whenever you see one, say what is wrong in a sentence, such as "this lock is hair". You never need to give boxes or points: the agent turns the sentence into hints and runs again. Clean cel pictures usually settle within two rounds; semi-realistic paintings, dense patterns and black on black are harder. When the parts will not come right, the agent merges parts, finishes only the parts that are right, or uses a finish that needs no parts ([subject-file.md](skills/refinish/references/subject-file.md)).
 - Soft airbrushed shading gives the flat cel finishes less to work with; the paint finishes cope better. Blotches inside one material come from it, not from the parts. [source-spec.md](skills/refinish/references/source-spec.md) explains how to ask an image model for a picture that finishes well.
 - Cut-outs have hard edges. A veil, a lens or smoke comes out as wholly figure or wholly background.
 - Recolouring repaints in a cel finish, so a soft, glossy rendering is replaced rather than kept. Dense dark line work, such as black box braids, comes out darker than its card colour because the lines keep their ink.
+- Making the hair much lighter or much darker in a recolour is the hardest case, and can leave patches in the wrong colour. Look at the result, and tell the agent what is wrong.
 - It doesn't hide where a picture came from. A generated picture is still generated after any finish here, the de-AI ones included, and none of them is tuned against any detector.
 
 ## Documentation
