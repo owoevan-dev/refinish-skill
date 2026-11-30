@@ -64,7 +64,7 @@ Show the card before finishing: `python ../refinish/scripts/palette.py board CAR
 python ../refinish/scripts/palette.py apply subject.json CARD.json carded.json
 ```
 
-`carded.json` is the subject with the card written into its colour models. The report lists each recoloured part, its four colours and where they came from (`parts`, `iris`, `kinds`, `roles.main` ...), and the parts kept as drawn. A part the user named but the report does not list: its name differs on the card (the report's `kept_as_drawn` gives the subject's names).
+`carded.json` is the subject with the card written into its colour models. The report lists each recoloured part, its four colours and where they came from (`parts`, `iris`, `kinds`, `roles.main` ...), and the parts the card leaves in their own colours (`kept_as_drawn`: the finish still paints them in its style). A part the user named but the report does not list: its name differs on the card (the report's `kept_as_drawn` gives the subject's names).
 
 ### 4. Finish
 
@@ -72,7 +72,7 @@ python ../refinish/scripts/palette.py apply subject.json CARD.json carded.json
 python ../refinish/scripts/refinish.py carded.json tv-cel out.png
 ```
 
-Any cel style takes a card: `tv-cel`, `heavy-cel`, `bold-ink-cel`, `film-everyday-cel`, `pastel-film-cel`, `cel-90s`, and the night and sunset variants (the Refinish skill's [presets.md](../refinish/references/presets.md)). The card's parts are painted in its colours exactly; the rest of the figure in the style's own. The other engines (paint, de-AI, duotone) ignore a card, and their report says so. Lines round a recoloured part take a dark shade of its new colour, and so does the line between hair and face.
+Any cel style takes a card: `tv-cel`, `heavy-cel`, `bold-ink-cel`, `film-everyday-cel`, `pastel-film-cel`, `cel-90s`, and the night and sunset variants (the Refinish skill's [presets.md](../refinish/references/presets.md)). The card's parts are painted in its colours exactly; the rest of the figure in the style's own. To recolour some parts and leave the rest of the picture as drawn, lay the card's finish over the source with a recipe: `{"format": "refinish-recipe/1", "subject": "carded.json", "base": "source", "layers": [{"style": "tv-cel", "where": ["hair"]}]}` ([recipes.md](../refinish/references/recipes.md)). The other engines (paint, de-AI, duotone) ignore a card, and their report says so. Lines round a recoloured part take a dark shade of its new colour, and so does the line between hair and face.
 
 The check runs on every result. Besides the Refinish checks, five are the card's:
 
