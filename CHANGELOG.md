@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The READMEs no longer say that a red ribbon never bleeds, that a point always fixes a patch, or that the test figures are a promise, and they add the hardest case for a recolour.
 - Python 3.10 to 3.14 is stated as the range, which is what the pinned packages cover. The skills tell the agent to write results outside their own folder, which an update replaces.
 - Recolor's guide says what `kept_as_drawn` means and how to change some parts only, with the rest of the picture left as drawn.
+- In subject, hints, recipe, scene and outline files, and for a style's sections and layers, `null` now reads as not given. A few nulls, such as a subject's `follow` or a curve's `gain`, gave another picture before.
 
 ### Fixed
 
