@@ -2,7 +2,8 @@
 that names it. These files are data and may come from someone else: nothing in them is ever run.
 
 Each check knows the shape of its format (references/subject-file.md, style-format.md, recipes.md, compositing.md,
-cutout.md). A key it does not know is left alone, so a file written for a later version still loads."""
+cutout.md). A key it does not know is left alone, so a file written for a later version still loads, and null reads as a
+key that is not given. Only what a script could not use is refused."""
 import math
 
 from _files import MAX_PIXELS, die
@@ -63,6 +64,10 @@ def is_polygon(v):
     return is_points(v) and len(v) >= 3
 
 
+def is_words(v):
+    return isinstance(v, list) and all(isinstance(w, str) for w in v)
+
+
 def is_dict(v):
     return isinstance(v, dict)
 
@@ -76,7 +81,8 @@ class Check:
 
     def field(self, obj, key, test, want, where="", required=False):
         name = f"{where}{key}"
-        if key not in obj:
+        if obj.get(key) is None:
+            obj.pop(key, None)
             if required:
                 self.fail(name, want)
             return
@@ -85,7 +91,8 @@ class Check:
 
     def dicts(self, obj, key, where=""):
         """The list of objects at key (empty when the key is not there), each with its name for messages."""
-        if key not in obj:
+        if obj.get(key) is None:
+            obj.pop(key, None)
             return []
         items = obj[key]
         if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
@@ -98,9 +105,6 @@ def subject(d, path):
     c.field(d, "image", is_text, "a picture's file name", required=True)
     c.field(d, "regions", is_text, "a region map's file name")
     c.field(d, "families", is_dict, "an object of colour families", required=True)
-    for name, pts in d["families"].items():
-        if not is_points(pts):
-            c.fail(f"families.{name}", "a list of [x, y] points")
     parts = c.dicts(d, "parts")
     if "parts" not in d:
         c.fail("parts", "a list of objects")
@@ -109,6 +113,8 @@ def subject(d, path):
     for at, p in parts:
         c.field(p, "name", is_text, "a name", at, required=True)
         c.field(p, "family", is_text, "the name of a family", at, required=True)
+        if not is_points(d["families"].get(p["family"], [])):
+            c.fail(f"families.{p['family']}", "a list of [x, y] points")
         c.field(p, "kind", is_text, "a kind", at)
         c.field(p, "as", is_text, "a kind", at)
         c.field(p, "regions", lambda v: isinstance(v, list) and all(is_int(i) for i in v), "a list of region numbers", at)
@@ -119,7 +125,7 @@ def subject(d, path):
     for at, b in c.dicts(d, "protect"):
         c.field(b, "name", is_text, "a name", at, required=True)
         c.field(b, "box", is_box, "[x0, y0, x1, y1]", at, required=True)
-        c.field(b, "de", is_pos, "a positive number", at)
+        c.field(b, "de", is_not_negative, "a number, 0 or more", at)
     for at, f in c.dicts(d, "focal"):
         c.field(f, "centre", is_point, "[x, y]", at, required=True)
         c.field(f, "radii", lambda v: is_point(v) and all(x > 0 for x in v), "two positive numbers", at, required=True)
@@ -128,10 +134,11 @@ def subject(d, path):
         isinstance(s, list) and len(s) in (3, 4) and all(is_num(x) for x in s) and all(x > 0 for x in s[2:]) for s in v),
         "a list of [x, y, rx, ry] spots")
     for key in ("upscaled", "head_px", "protect_de"):
-        c.field(d, key, is_pos, "a positive number")
+        c.field(d, key, is_not_negative, "a number, 0 or more")
     c.field(d, "follow", lambda v: v in ("drawn", "form"), "drawn or form")
-    c.field(d, "rules", lambda v: isinstance(v, dict) and all(isinstance(r, dict) for r in v.values()),
-            "an object of per-part rules")
+    c.field(d, "rules", is_dict, "an object of per-part rules")
+    for _, p in parts:
+        c.field(d.get("rules", {}), p["name"], is_dict, "an object", "rules.")
     c.field(d, "recolour", is_dict, "the object palette.py wrote")
 
 
@@ -139,15 +146,13 @@ def _curve_value(v):
     return is_num(v) or is_nums(v, 3)
 
 
-def post_layers(value, c):
-    if not isinstance(value, list) or not all(isinstance(x, dict) for x in value):
-        c.fail("post", "a list of objects")
-    for i, layer in enumerate(value):
+def post_layers(d, c):
+    for at, layer in c.dicts(d, "post"):
         if layer.get("op") not in POST_OPS:
-            c.fail(f"post[{i}].op", f"one of {', '.join(POST_OPS)}")
+            c.fail(f"{at}op", f"one of {', '.join(POST_OPS)}")
         if layer["op"] == "curve":
             for key in ("lift", "gain", "gamma"):
-                c.field(layer, key, _curve_value, "a number or [r, g, b]", f"post[{i}].")
+                c.field(layer, key, _curve_value, "a number or [r, g, b]", at)
 
 
 def style(d, path):
@@ -155,8 +160,7 @@ def style(d, path):
     c = Check(path, "references/style-format.md")
     for key in STYLE_SECTIONS:
         c.field(d, key, is_dict, "an object")
-    if "post" in d:
-        post_layers(d["post"], c)
+    post_layers(d, c)
 
 
 def hints(d, path):
@@ -193,18 +197,7 @@ def outline(d, path):
         c.field(d, key, is_points, "a list of [x, y] points")
     for at, b in c.dicts(d, "bands"):
         c.field(b, "box", is_box, "[x0, y0, x1, y1]", at, required=True)
-        c.field(b, "band", lambda v: is_pos(v) and v <= 2000, "a positive number, 2000 at most", at, required=True)
-
-
-def _where(v):
-    if v is None or isinstance(v, str):
-        return True
-    if isinstance(v, list):
-        return all(isinstance(w, str) for w in v)
-    if not isinstance(v, dict):
-        return False
-    words = all(isinstance(v.get(k, []), list) and all(isinstance(w, str) for w in v.get(k, [])) for k in ("only", "not"))
-    return words and ("box" not in v or is_box(v["box"]))
+        c.field(b, "band", lambda v: is_not_negative(v) and v <= 2000, "a number from 0 to 2000", at, required=True)
 
 
 def recipe(d, path):
@@ -215,12 +208,16 @@ def recipe(d, path):
     c.field(d, "seed", is_int, "a whole number")
     for at, lay in c.dicts(d, "layers"):
         c.field(lay, "style", is_text, "a style", at, required=True)
-        c.field(lay, "where", _where, "a word, a list of words, or {only, not, box}", at)
+        c.field(lay, "where", lambda v: isinstance(v, str) or is_words(v) or is_dict(v),
+                "a word, a list of words, or {only, not, box}", at)
+        if is_dict(lay.get("where")):
+            for key in ("only", "not"):
+                c.field(lay["where"], key, is_words, "a list of words", f"{at}where.")
+            c.field(lay["where"], "box", is_box, "[x0, y0, x1, y1]", f"{at}where.")
         c.field(lay, "blend", is_text, "a blend mode", at)
         c.field(lay, "opacity", is_unit, "a number from 0 to 1", at)
         c.field(lay, "feather", is_not_negative, "a number, 0 or more", at)
-    if "post" in d:
-        post_layers(d["post"], c)
+    post_layers(d, c)
 
 
 def _grade(g, at, c):
@@ -228,13 +225,10 @@ def _grade(g, at, c):
         c.fail(at, "an object")
     for key in ("lift", "gain", "chroma", "cast_a", "cast_b"):
         c.field(g, key, is_num, "a number", f"{at}.")
-    regions = g.get("regions", [])
-    if not isinstance(regions, list) or not all(isinstance(r, dict) for r in regions):
-        c.fail(f"{at}.regions", "a list of objects")
-    for i, r in enumerate(regions):
-        c.field(r, "hue", is_point, "[from, to] in degrees", f"{at}.regions[{i}].")
+    for where, r in c.dicts(g, "regions", f"{at}."):
+        c.field(r, "hue", is_point, "[from, to] in degrees", where)
         for key in ("chroma_min", "L"):
-            c.field(r, key, is_num, "a number", f"{at}.regions[{i}].")
+            c.field(r, key, is_num, "a number", where)
 
 
 def scene(d, path):
@@ -250,8 +244,9 @@ def scene(d, path):
     c.field(cam, "seed", is_int, "a whole number", "camera.")
     c.field(cam, "bokeh", lambda v: not v or is_dict(v), "an object", "camera.")
     if cam.get("bloom"):
-        c.field(cam, "bloom", lambda v: isinstance(v, dict) and all(is_num(x) for x in v.values()),
-                "an object of numbers", "camera.")
+        c.field(cam, "bloom", is_dict, "an object", "camera.")
+        for key in ("threshold", "radius", "amount"):
+            c.field(cam["bloom"], key, is_num, "a number", "camera.bloom.")
     c.field(d, "background", is_dict, "an object", required=True)
     bk = d["background"]
     c.field(bk, "image", is_text, "a picture's file name", "background.", required=True)

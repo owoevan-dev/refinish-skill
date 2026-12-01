@@ -1,6 +1,7 @@
 """Broken, hostile and unusual input: a clean message and exit code 2, never a traceback, and nothing the user gave is
 changed. A picture may sit in a folder named in any language, and a run that dies leaves the earlier file whole."""
 import ast
+import itertools
 import json
 import os
 import shutil
@@ -187,6 +188,24 @@ def test_a_clash_of_names_stops_auto_parts_before_it_writes_the_region_map(work)
     assert (work / "subject.regions.png").read_bytes() == before
 
 
+def test_a_refused_file_is_not_copied_first(tmp_path, monkeypatch):
+    """A file may be private, and the folder it is in may not be."""
+    import _files as F
+    kept = tmp_path / "kept.png"
+    kept.write_bytes(b"finished earlier")
+
+    def denied(*a, **k):
+        raise PermissionError(13, "denied")
+    monkeypatch.setattr(F, "_inputs", set())
+    monkeypatch.setattr(F.time, "sleep", lambda s: None)
+    monkeypatch.setattr(F.tempfile, "mkstemp", lambda **k: pytest.fail("the new file was written beside it first"))
+    with monkeypatch.context() as m:
+        m.setattr(F.os, "open", denied)
+        with pytest.raises(SystemExit):
+            F.write_bytes(kept, b"new")
+    assert kept.read_bytes() == b"finished earlier"
+
+
 def test_a_file_that_denies_writing_is_left_as_it_is(work):
     """Windows only: a replace asks for the folder's right, and the file's own rule must count too."""
     if os.name != "nt":
@@ -201,6 +220,30 @@ def test_a_file_that_denies_writing_is_left_as_it_is(work):
     finally:
         subprocess.run(["icacls", str(p), "/remove:d", "*S-1-1-0"], capture_output=True)
     assert p.read_bytes() == b"finished earlier"
+
+
+@pytest.mark.parametrize("numbering", ["none", "changing"])
+def test_a_drive_without_lasting_file_numbers(tmp_path, monkeypatch, numbering):
+    """Google Drive's folder and WebDAV give every file the number 0, and some network drives a new one each time. A
+    result can be made again there, and an input is still kept."""
+    import _files as F
+    real, count = os.stat, itertools.count(1)
+
+    def stat(path, *a, **k):
+        s = real(path, *a, **k)
+        return os.stat_result((s.st_mode, 0 if numbering == "none" else next(count), *s[2:10]))
+
+    source, result = tmp_path / "source.png", tmp_path / "result.png"
+    source.write_bytes(b"drawing")
+    result.write_bytes(b"made earlier")
+    monkeypatch.setattr(F, "_inputs", set())
+    monkeypatch.setattr(os, "stat", stat)
+    F.note_input(source)
+    F.write_bytes(result, b"made again")
+    with pytest.raises(SystemExit):
+        F.write_bytes(source, b"overwritten")
+    monkeypatch.undo()
+    assert (source.read_bytes(), result.read_bytes()) == (b"drawing", b"made again")
 
 
 def test_a_read_only_result_is_not_replaced(work):
@@ -222,10 +265,51 @@ def test_the_saved_reports_do_not_name_the_folders_above_them(work):
     assert json.loads((work / "report.json").read_text(encoding="utf-8"))["review"] == "made.check.jpg"
 
 
-def test_a_scene_region_may_carry_a_label():
+def test_what_a_subject_may_hold(work):
+    """null reads as not given, 0 keeps a whole box as drawn, and a remark among the families or the rules is no family."""
+    sj = json.loads((work / "subject.json").read_text(encoding="utf-8"))
+    for key in ("follow", "blush", "head_px", "rules"):
+        sj.pop(key, None)
+    for key in ("as", "prop", "exact"):
+        sj["parts"][0].pop(key, None)
+    odd = json.loads(json.dumps(sj))
+    odd.update(follow=None, blush=None, head_px=None, rules={"_comment": "none yet", sj["parts"][0]["name"]: None})
+    odd["families"]["_comment"] = "sampled by hand"
+    odd["parts"][0].update({"as": None, "prop": None, "exact": None})
+    for name, d in (("plain", sj), ("odd", odd)):
+        (work / f"{name}.json").write_text(json.dumps(d), encoding="utf-8")
+        cli("refinish.py", f"{name}.json", "tv-cel", f"{name}.png", "--no-check", cwd=work, codes=(0, 1))
+    assert np.array_equal(cv2.imread(str(work / "plain.png"), -1), cv2.imread(str(work / "odd.png"), -1))
+    odd["protect"][0]["de"] = 0
+    (work / "odd.json").write_text(json.dumps(odd), encoding="utf-8")
+    cli("refinish.py", "odd.json", "tv-cel", "all.png", "--no-check", cwd=work, codes=(0, 1))
+
+
+def test_hints_may_say_null(work):
+    """An agent that sees no mouth writes null."""
+    (work / "hints.json").write_text(json.dumps({"complete": None, "mouth": None, "parts": [
+        {"name": "hair", "kind": "hair", "at": [[240, 60]], "box": None, "prop": None}]}), encoding="utf-8")
+    cli("auto_parts.py", "image.png", "hinted.json", "--hints", "hints.json", cwd=work, codes=(0, 1))
+
+
+def test_a_recipe_may_say_null(work):
     import _validate as V
-    ok = {"background": {"image": "b.png", "grade": {"regions": [{"name": "sky", "hue": [200, 290], "L": 8.0}]}}}
+    layer = {"style": "tv-cel", "where": {"only": None, "not": ["skin"], "box": None}, "feather": None}
+    rc = {"subject": "subject.json", "hour": None, "seed": None, "layers": [layer], "post": None}
+    V.recipe(rc, "recipe.json")
+    assert rc == {"subject": "subject.json", "layers": [{"style": "tv-cel", "where": {"not": ["skin"]}}]}
+    for bad in ({"only": "hair"}, {"not": [1]}, {"box": [0, 0, 1]}, 5):
+        with pytest.raises(SystemExit):
+            V.recipe({"subject": "subject.json", "layers": [{"style": "tv-cel", "where": bad}]}, "recipe.json")
+
+
+def test_a_scene_may_carry_labels_and_comments():
+    import _validate as V
+    ok = {"background": {"image": "b.png", "grade": {"regions": [{"name": "sky", "hue": [200, 290], "L": 8.0}]}},
+          "camera": {"bloom": {"radius": 12, "_comment": "the lamps"}}}
     V.scene(ok, "scene.json")
+    with pytest.raises(SystemExit):
+        V.scene({"background": {"image": "b.png"}, "camera": {"bloom": {"radius": "wide"}}}, "scene.json")
     for bad in ({"regions": [{"L": "dark"}]}, {"regions": [{"hue": "sky"}]}, {"lift": "up"}, {"regions": {"hue": [0, 1]}}):
         with pytest.raises(SystemExit):
             V.scene({"background": {"image": "b.png", "grade": bad}}, "scene.json")
@@ -263,7 +347,8 @@ def test_a_reference_inside_a_project_keeps_the_spelling_it_was_given(tmp_path, 
     assert json.loads((project / "subject.json").read_text(encoding="utf-8"))["image"] == "assets/drawing.png"
 
 
-def test_a_project_reached_through_a_linked_folder_names_its_own_picture(tmp_path, work):
+@pytest.mark.parametrize("picture_in, subject_in", [("linked", "linked"), ("linked", "real"), ("real", "linked")])
+def test_a_project_reached_through_a_linked_folder_names_its_own_picture(tmp_path, work, picture_in, subject_in):
     """Copied, it must find its own picture, not the one the link leads to."""
     real = tmp_path / "real"
     real.mkdir()
@@ -271,7 +356,7 @@ def test_a_project_reached_through_a_linked_folder_names_its_own_picture(tmp_pat
     link = link_folder(real, tmp_path / "linked")
     if link is None:
         pytest.skip("no linked folders here")
-    cli("auto_parts.py", link / "image.png", link / "subject.json", codes=(0, 1))
+    cli("auto_parts.py", tmp_path / picture_in / "image.png", tmp_path / subject_in / "subject.json", codes=(0, 1))
     assert json.loads((real / "subject.json").read_text(encoding="utf-8"))["image"] == "image.png"
 
 

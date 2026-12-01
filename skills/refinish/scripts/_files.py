@@ -47,41 +47,44 @@ def run_cli(main):
         sys.exit(3)
 
 
-def _identity(path):
+def _names(path):
+    """What a file is known by: its path with links resolved, and its number on its drive, where the drive gives one.
+    (Google Drive's folder and WebDAV give every file the number 0, and some network drives a new one each time.)"""
     try:
-        s = os.stat(path)
+        s, real = os.stat(path), os.path.normcase(os.path.realpath(path))
     except (OSError, ValueError):
-        return None
-    return s.st_dev, s.st_ino
+        return set()
+    return {real, (s.st_dev, s.st_ino)} if s.st_ino else {real}
 
 
 def note_input(path):
     """A file this run read: no output of the run may replace it, however its path is written."""
-    i = _identity(path)
-    if i:
-        _inputs.add(i)
+    _inputs.update(_names(path))
 
 
 def refuse_input(path):
-    if _identity(path) in _inputs:
+    if _inputs & _names(path):
         die(f"{path} is one of this run's inputs: give the result another name, so the original is kept")
 
 
 def relative_path(target, start):
     """A path as a subject file keeps it: relative where it can be, so the file does not name the folders above it. The
     spelling it was given is kept when it leads to the same file from the subject's folder (read with links resolved), so
-    a reference inside a project goes on following a folder the user links somewhere else."""
+    a reference inside a project goes on following a folder the user links somewhere else. A path inside the project
+    comes before one that leaves it, so a copied project finds its own picture."""
     target, start = os.path.abspath(target), os.path.abspath(start)
     here, same = os.path.realpath(start), os.path.normcase(os.path.realpath(target))
     resolved = os.path.join(os.path.realpath(os.path.dirname(target)), os.path.basename(target))
+    found = []
     for one, two in ((target, start), (resolved, here)):
         try:
             rel = os.path.relpath(one, two)
         except ValueError:                              # (another drive, on Windows)
             continue
         if os.path.normcase(os.path.realpath(os.path.join(here, rel))) == same:
-            return rel.replace("\\", "/")
-    return target.replace("\\", "/")
+            found.append(rel)
+    found.sort(key=lambda rel: rel.startswith(".."))    # (stable: the spelling given stays first)
+    return (found or [target])[0].replace("\\", "/")
 
 
 def picture_size(data):
@@ -151,6 +154,17 @@ def _mode_for(path):
     return 0o666 & ~mask
 
 
+def _patiently(action):
+    """A viewer or a virus scanner may hold a file for a moment."""
+    for attempt in range(6):
+        try:
+            return action()
+        except PermissionError:
+            if attempt == 5:
+                raise
+            time.sleep(0.1 * (attempt + 1))
+
+
 def write_bytes(path, data):
     """A file written whole or not at all: beside its place first, then moved there, so a crash or a full disk leaves
     the earlier file as it was. It never replaces one of this run's inputs."""
@@ -161,6 +175,8 @@ def write_bytes(path, data):
     tmp = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
+        if path.is_file():                              # (a replace asks only for the folder: this asks for the file)
+            _patiently(lambda: os.close(os.open(path, os.O_WRONLY)))
         fd, tmp = tempfile.mkstemp(prefix=".refinish-", suffix=".tmp", dir=path.parent)    # (private until it is whole)
         with os.fdopen(fd, "wb") as f:
             f.write(data)
@@ -168,16 +184,7 @@ def write_bytes(path, data):
             os.fsync(f.fileno())
         if os.name != "nt":
             os.chmod(tmp, _mode_for(path))
-        for attempt in range(6):
-            try:
-                if path.is_file():
-                    open(path, "r+b").close()           # (a replace asks only for the folder: this asks for the file)
-                os.replace(tmp, path)
-                break
-            except PermissionError:                     # (a viewer or a virus scanner holding it for a moment)
-                if attempt == 5:
-                    raise
-                time.sleep(0.1 * (attempt + 1))
+        _patiently(lambda: os.replace(tmp, path))
     except OSError as e:
         die(f"cannot write {path}: {e.strerror or e}")
     finally:
