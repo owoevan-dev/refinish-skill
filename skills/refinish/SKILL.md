@@ -2,15 +2,19 @@
 name: refinish
 description: "Re-finishes an existing character picture or background in another style by code, never by regenerating it: the drawing stays, only the finish changes. 37 styles: TV anime cel and its heavy, bold-ink, film, night, sunset, pastel, 90s variants; a cleaner de-AI finish; duotone, sepia, cyanotype, risograph; watercolour, gouache, thick paint; manga screentone, key drawing, screen print; ink wash, woodblock, pop art, neon, stained glass, paper cut, charcoal, pastel, stickers; pixel sprites; landscapes. Also matches the finish of reference pictures by measurement, tweaks a style from words ('softer shadows'), relights for night or sunset, mixes finishes by part, cuts out figures and composites them into scenes. Use it whenever the user wants a picture in a technique's style, an anime look, a less AI-looking finish, a manga, watercolour, woodblock, pixel or retro version, a night version, consistent sprites or a figure in a scene, even if they only say 'make this look hand-drawn' or 'it looks too AI'."
 license: MIT
-compatibility: Python 3.10+ with numpy, opencv-python and scipy (Pillow optional, for reading PNG notes). No image model, no network, no GPU. Two optional segmentation models (See-Through, SAM 2), installed apart and best on an NVIDIA GPU, can read a figure's head and eyes (references/seethrough.md).
+compatibility: Python 3.10 to 3.14 with numpy, opencv-python and scipy (Pillow optional, for reading PNG notes). No image model, no network, no GPU. Two optional segmentation models (See-Through, SAM 2), installed apart and best on an NVIDIA GPU, can read a figure's head and eyes (references/seethrough.md).
 metadata:
   author: "owoevan-dev"
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Refinish
 
 Regenerating a picture to change its style also changes the character: another face, another hand, a costume that drifts. This skill keeps the drawing and paints a new finish over it, the way an anime finishing department or a print studio would: flat tones laid where the source drew its shadows, lines re-inked or re-traced, washes, screens, blocks, pixels. Everything is code. The result is the same character, frame for frame, in the new finish.
+
+**Status: experimental.** Tell the user before you start that results can be wrong. Show them each result at full size, and let them decide before it is used.
+
+Give the user's pictures and your results by full path, outside this skill's folder: an update replaces that folder. Do not name a result after a picture the user wants to keep; a run protects the files it read, not every picture nearby.
 
 What it can and cannot do (tell the user before starting):
 - **Can**: change the finish — how shadows are shaped and coloured, the lines' weight, colour and texture, the palette, the medium (paint, print, ink, pixels), the hour's light.
@@ -20,7 +24,7 @@ What it can and cannot do (tell the user before starting):
 
 Copy this checklist and tick it off. Each step ends on its done-criterion.
 
-- [ ] **0. Tools**: `python -c "import numpy, cv2, scipy"` succeeds. If it does not, install them by their package names: `python -m pip install numpy scipy opencv-python`; on a server or in a sandbox, `opencv-python-headless` instead, since the desktop build needs graphics libraries those often lack.
+- [ ] **0. Tools**: `python scripts/check_env.py --venv PROJECT/.refinish-venv` reports `ok`. On `install`, run the `argv` lists it printed in order (`commands` holds the same for a person's shell) and use the Python it names (`use_python`) for every script: they install the tested versions into a separate environment, `.refinish-venv` in the user's project folder (PROJECT, by full path). The skill's own folder may be read-only, and an update replaces it. On `blocked`, its `note` says what to sort out. On `untested`, the scripts should run: tell the user which versions are outside the tested range.
 - [ ] **1. Source**: `scripts/check_input.py` graded the picture; a figure is a cut-out (transparent background), or was cut out of its scene with `scripts/cutout.py`; below 2000 px tall it was enlarged with `scripts/prep.py`.
 - [ ] **2. Subject**: a subject file whose parts are right on the parts sheet (`scripts/auto_parts.py`, with a hints file for the cel, paint and print styles), or `scripts/scene_subject.py` for a background.
 - [ ] **3. Style**: chosen from [references/presets.md](references/presets.md) with the user, or written or measured (steps 7–8).
@@ -176,10 +180,11 @@ A style file is numbers only: shadows, lines, palette, touches, texture, the eng
 
 ## Scripts
 
-All print JSON on stdout. Exit code 0 means done; 1 done, with doubts or a check's FAIL to look at; 2 bad input, or a request the script cannot take.
+All print JSON on stdout. Exit code 0 means done; 1 done, with doubts or a check's FAIL to look at; 2 bad input, or a request the script cannot take; 3 an error the script did not expect, which is worth reporting. A result never replaces a file its run read: give it another name.
 
 | script | use |
 |---|---|
+| `check_env.py [--venv DIR] [--here] [--share]` | step 0: are the packages there, in tested versions; the commands to install them if not; `--share` for a bug report, with no paths |
 | `cutout.py PICTURE.png OUTLINE.json OUT_DIR [--trimap T.png]` | cut a figure out of a picture with a background |
 | `prep.py SRC.png OUT.png [--scale 2]` | crop to the figure and enlarge; `--restore SRC.png --box B` puts a finish back on the source's canvas |
 | `check_input.py PICTURE.png \| SUBJECT.json` | grade a source |

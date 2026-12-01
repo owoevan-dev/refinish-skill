@@ -2,10 +2,10 @@
 name: recolor
 description: "Recolours an existing character picture to a colour card by code, never by regenerating it: the drawing, the shapes of its shadows and its lines stay, and each part takes the card's colours in a clean anime cel finish. A card names colours per part, per kind (all hair, all metal) or by role (main, sub, accent colour), and its bases are enough: each part's shadow, second shadow and highlight are derived the way colour designers turn shadows (cooler for most materials, warmer for skin, a tint for whites). The lines follow the new colours, the irises are recoloured inside the protected face, and every result is checked against the card. Use it whenever the user wants a character in other colours: an alternate colour scheme or outfit colour, a palette swap, team or faction colours, a recolour to a colour card or a swatch picture, a dazzling multicolour scheme, or 'what would she look like with silver hair', even if they never say 'recolour'."
 license: MIT
-compatibility: Python 3.10+ with numpy, opencv-python and scipy. Runs the Refinish skill's scripts, which ship beside it in the same plugin. No image model, no network, no GPU. Two optional segmentation models (See-Through, SAM 2), installed apart and best on an NVIDIA GPU, can read the head and split the eyes (../refinish/references/seethrough.md).
+compatibility: Python 3.10 to 3.14 with numpy, opencv-python and scipy. Runs the Refinish skill's scripts, which ship beside it in the same plugin. No image model, no network, no GPU. Two optional segmentation models (See-Through, SAM 2), installed apart and best on an NVIDIA GPU, can read the head and split the eyes (../refinish/references/seethrough.md).
 metadata:
   author: "owoevan-dev"
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Recolor
@@ -13,6 +13,10 @@ metadata:
 Asking an image model for "the same character in blue" redraws the character: another face, another costume. This skill keeps the picture and changes only its colours, the way an anime colour designer (色彩設計) gives each material a base, a shadow, a second shadow and a highlight, and the finishing department paints them where the drawing put its tones. Everything is code: the result is the same drawing, line for line, in the card's colours.
 
 The scripts are the Refinish skill's, in `../refinish/scripts/` beside this folder (the two skills ship together). Commands below are run from this skill's folder; from anywhere else, give the scripts' full path.
+
+**Status: experimental.** Tell the user before you start that results can be wrong. Show them each result at full size, and let them decide before it is used.
+
+Give the user's pictures and your results by full path, outside this skill's folder: an update replaces that folder. Do not name a result after a picture the user wants to keep; a run protects the files it read, not every picture nearby.
 
 What it can and cannot do (tell the user before starting):
 - **Can**: give any part its own colours: the hair, the irises, each garment, the accessories; from colours the user names, from a colour card picture, or from a scheme by kind and role. Shadows and highlights the card leaves out are derived. The lines take the new colours; the eyes, lashes and mouth stay as drawn.
@@ -22,7 +26,7 @@ What it can and cannot do (tell the user before starting):
 
 Copy this checklist and tick it off. Each step ends on its done-criterion.
 
-- [ ] **0. Tools**: `python -c "import numpy, cv2, scipy"` succeeds. If it does not: `python -m pip install numpy scipy opencv-python`; on a server or in a sandbox, `opencv-python-headless` instead. `../refinish/scripts/palette.py` exists: Recolor runs the Refinish skill's scripts, so the two skills are installed side by side.
+- [ ] **0. Tools**: `python ../refinish/scripts/check_env.py --venv PROJECT/.refinish-venv` reports `ok` (Recolor runs the Refinish skill's scripts, so the two skills are installed side by side). On `install`, run the `argv` lists it printed in order (`commands` holds the same for a person's shell) and use the Python it names (`use_python`) for every script: they install the tested versions into a separate environment, `.refinish-venv` in the user's project folder (PROJECT, by full path). The skill's own folder may be read-only, and an update replaces it. On `blocked`, its `note` says what to sort out. On `untested`, the scripts should run: tell the user which versions are outside the tested range.
 - [ ] **1. Subject**: a subject file whose parts are right, every part the card will change holding only its own material.
 - [ ] **2. Card**: a colour card the user approved on its board.
 - [ ] **3. Apply**: `palette.py apply` wrote the carded subject; every part the user named is in its report.
@@ -60,7 +64,7 @@ Show the card before finishing: `python ../refinish/scripts/palette.py board CAR
 python ../refinish/scripts/palette.py apply subject.json CARD.json carded.json
 ```
 
-`carded.json` is the subject with the card written into its colour models. The report lists each recoloured part, its four colours and where they came from (`parts`, `iris`, `kinds`, `roles.main` ...), and the parts kept as drawn. A part the user named but the report does not list: its name differs on the card (the report's `kept_as_drawn` gives the subject's names).
+`carded.json` is the subject with the card written into its colour models. The report lists each recoloured part, its four colours and where they came from (`parts`, `iris`, `kinds`, `roles.main` ...), and the parts the card leaves in their own colours (`kept_as_drawn`: the finish still paints them in its style). A part the user named but the report does not list: its name differs on the card (the report's `kept_as_drawn` gives the subject's names).
 
 ### 4. Finish
 
@@ -68,7 +72,7 @@ python ../refinish/scripts/palette.py apply subject.json CARD.json carded.json
 python ../refinish/scripts/refinish.py carded.json tv-cel out.png
 ```
 
-Any cel style takes a card: `tv-cel`, `heavy-cel`, `bold-ink-cel`, `film-everyday-cel`, `pastel-film-cel`, `cel-90s`, and the night and sunset variants (the Refinish skill's [presets.md](../refinish/references/presets.md)). The card's parts are painted in its colours exactly; the rest of the figure in the style's own. The other engines (paint, de-AI, duotone) ignore a card, and their report says so. Lines round a recoloured part take a dark shade of its new colour, and so does the line between hair and face.
+Any cel style takes a card: `tv-cel`, `heavy-cel`, `bold-ink-cel`, `film-everyday-cel`, `pastel-film-cel`, `cel-90s`, and the night and sunset variants (the Refinish skill's [presets.md](../refinish/references/presets.md)). The card's parts are painted in its colours exactly; the rest of the figure in the style's own. To recolour some parts and leave the rest of the picture as drawn, lay the card's finish over the source with a recipe: `{"format": "refinish-recipe/1", "subject": "carded.json", "base": "source", "layers": [{"style": "tv-cel", "where": ["hair"], "feather": 0}]}` ([recipes.md](../refinish/references/recipes.md)). Make the subject on the picture at its own size for this, from a plain 8-bit sRGB PNG: an enlarged picture put back changes every pixel a little, and a colour profile or a deeper picture is not kept. The other engines (paint, de-AI, duotone) ignore a card, and their report says so. Lines round a recoloured part take a dark shade of its new colour, and so does the line between hair and face.
 
 The check runs on every result. Besides the Refinish checks, five are the card's:
 

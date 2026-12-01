@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["numpy", "opencv-python"]
-# ///
 """Enlarge a part of a picture, with a grid numbered in the picture's own pixels, to read off where things are.
 
 Usage:
@@ -17,9 +13,9 @@ import sys
 from pathlib import Path
 
 import cv2
-import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _files import run_cli  # noqa: E402
 from _core import die, emit, load_rgba, over, write_image  # noqa: E402
 
 
@@ -58,4 +54,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_cli(main)
