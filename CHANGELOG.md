@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The READMEs say what the recolour figure measures: that the colour laid down is the card's, not that all of a part was covered. They read as more than that before, and now say that a recolour often still shows a patch or a strand in the wrong colour.
+
 ## [0.2.1] - 2026-12-01
 
 ### Added
